@@ -136,3 +136,12 @@ dialog::backdrop { background: rgba(0, 0, 0, .45); }
 .stars button { background: none; border: 0; font-size: 32px; line-height: 1; padding: 0 3px; color: var(--line); }
 .stars button.on { color: #e6b94a; }
 .card-btns { display: flex; gap: 8px; margin-top: 8px; }
+
+/* ---------- icone più grandi ---------- */
+.ico { width: 1.7em; height: 1.7em; vertical-align: -0.5em; margin-right: .4em; }
+.tabs .ico { width: 32px; height: 32px; }
+.seg button .ico { width: 1.5em; height: 1.5em; vertical-align: -0.4em; }
+.st-ico { width: 48px; height: 48px; }
+.st-ico .ico { width: 32px; height: 32px; }
+.steps li { padding-left: 72px; min-height: 68px; }
+.banner .ico { width: 36px; height: 36px; }
