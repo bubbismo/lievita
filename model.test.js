@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mu, rinfrescoVoglio, rinfrescoHo, impasto, impastoFrigo, crescitaFrigo, integraleFrigo,
-  integraleNumerico, taraRinfresco, taraImpasto, taraFrigo, oreFinoA, oreTra, DEFAULTS,
+  integraleNumerico, piano, taraRinfresco, taraImpasto, taraFrigo, oreFinoA, oreTra, DEFAULTS,
 } from './model.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
@@ -78,4 +78,18 @@ test('orari', () => {
   near(oreFinoA('18:30', now), 8.5, 1e-9, 'oggi');
   near(oreFinoA('08:00', now), 22, 1e-9, 'domani');
   near(oreTra('2026-01-01T18:00', '2026-01-02T12:00'), 18, 1e-9, 'oreTra');
+});
+
+test('piano completo', () => {
+  const base = { F: 1000, H: 0.7, s: 0.02, tipo: 'pm', inforno: new Date(2026, 0, 2, 20, 0), Tr: 24, oreR: 8 };
+  const a = piano({ ...base, frigo: false, T: 24, ore: 5 });
+  near(a.impasto.lievito, 181, 1, 'lievito');
+  near(a.rinfresco.totale, a.impasto.lievito + 50, 1e-9, 'rinfresco = lievito + riserva');
+  assert.equal(a.impasto.inizio.getHours(), 15);
+  assert.equal(a.rinfresco.inizio.getHours(), 7);
+  const f = piano({ ...base, frigo: true, Ta: 24, ta: 2, tf: 16 });
+  near(f.impasto.lievito, 217, 1, 'lievito frigo');
+  assert.equal(f.impasto.inFrigo.getHours() - f.impasto.inizio.getHours(), 2);
+  near((f.fine - f.impasto.inizio) / 3600000, 18, 1e-9, 'durata');
+  assert.ok(piano({ ...base, frigo: false, T: 24, ore: 5, oreR: 15 }).avvisi.some((x) => x.includes('notte')));
 });

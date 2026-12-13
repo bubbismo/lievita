@@ -11,6 +11,16 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-termo" viewBox="0 0 24 24"><path d="M10 4a2 2 0 0 1 4 0v9.2a4 4 0 1 1-4 0z" fill="#fff" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 8v9" stroke="#d62839" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="17.3" r="2.4" fill="#d62839"/></symbol>
+    <symbol id="i-frigo" viewBox="0 0 24 24"><rect x="5.5" y="2" width="13" height="20" rx="3" fill="#d8eefa" stroke="currentColor" stroke-width="1.8"/><path d="M5.5 9.5h13" stroke="currentColor" stroke-width="1.8"/><path d="M9 5.5v1.5M9 12.5v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M14.5 15.5l2 2m0-2l-2 2" stroke="#4aa3d6" stroke-width="1.4" stroke-linecap="round"/></symbol>
+    <symbol id="i-forno" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3.5" fill="#f4e4d0" stroke="currentColor" stroke-width="1.8"/><path d="M2 8.5h20" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="6.3" r="0.9" fill="currentColor"/><circle cx="9.5" cy="6.3" r="0.9" fill="currentColor"/><rect x="5" y="11" width="14" height="6.5" rx="1.5" fill="#ffb347" stroke="currentColor" stroke-width="1.4"/><path d="M9 17c0-1.6 1-2 1-3.2 1.2.8 2.2 1.7 2 3.2z" fill="#d62839"/></symbol>
+    <symbol id="i-jar" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="3.5" rx="1.2" fill="#e6b94a" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 7h11v12a2.5 2.5 0 0 1-2.5 2.5h-6A2.5 2.5 0 0 1 6.5 19z" fill="#fff6e0" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="10.5" cy="15.5" r="1.4" fill="#e6b94a"/><circle cx="14" cy="12.5" r="1" fill="#e6b94a"/><circle cx="13.5" cy="17.5" r="0.8" fill="#e6b94a"/></symbol>
+    <symbol id="i-pane" viewBox="0 0 24 24"><path d="M3 15c0-4.2 4-7.5 9-7.5s9 3.3 9 7.5c0 2-1 3.2-2.3 3.2H5.3C4 18.2 3 17 3 15z" fill="#e6b94a" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 11.5l1.8 3M12.5 10.8l1.8 3.2M16 11.8l1.4 2.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+    <symbol id="i-piano" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="#fff6e0" stroke="currentColor" stroke-width="1.8"/><path d="M12 6.5V12l3.5 2" fill="none" stroke="#d62839" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  </defs>
+</svg>
 
 <div id="splash">
   <div class="stage">
@@ -24,9 +34,10 @@
 <div id="app">
 <header>
   <nav class="tabs" role="tablist">
-    <button role="tab" data-tab="rinfresco" aria-selected="true">Rinfresco</button>
-    <button role="tab" data-tab="impasto" aria-selected="false">Impasto</button>
-    <button role="tab" data-tab="frigo" aria-selected="false">Frigo</button>
+    <button role="tab" data-tab="piano" aria-selected="true"><svg class="ico"><use href="#i-piano"/></svg><span>Piano</span></button>
+    <button role="tab" data-tab="rinfresco" aria-selected="false"><svg class="ico"><use href="#i-jar"/></svg><span>Rinfresco</span></button>
+    <button role="tab" data-tab="impasto" aria-selected="false"><svg class="ico"><use href="#i-pane"/></svg><span>Impasto</span></button>
+    <button role="tab" data-tab="frigo" aria-selected="false"><svg class="ico"><use href="#i-frigo"/></svg><span>Frigo</span></button>
   </nav>
   <p id="tab-desc" class="desc"></p>
 </header>
@@ -41,7 +52,7 @@
     </div>
   </div>
   <div class="field">
-    <label>Temperatura: <b data-out="r.T">24</b> °C</label>
+    <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura: <b data-out="r.T">24</b> °C</label>
     <input type="range" min="20" max="27" step="1" data-bind="r.T">
   </div>
   <div class="field">
@@ -83,7 +94,7 @@
     </div>
   </div>
   <div class="field">
-    <label>Temperatura dell'impasto: <b data-out="i.T">24</b> °C</label>
+    <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura dell'impasto: <b data-out="i.T">24</b> °C</label>
     <input type="range" min="20" max="27" step="1" data-bind="i.T">
   </div>
   <div class="field">
@@ -119,15 +130,15 @@
     </div>
   </div>
   <div class="field">
-    <label>Temperatura ambiente: <b data-out="f.Ta">24</b> °C</label>
+    <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura ambiente: <b data-out="f.Ta">24</b> °C</label>
     <input type="range" min="20" max="27" step="1" data-bind="f.Ta">
   </div>
   <div class="field">
-    <label>Ore fuori dal frigo, prima di metterlo in frigo</label>
+    <label><svg class="ico"><use href="#i-piano"/></svg>Ore fuori dal frigo, prima di metterlo in frigo</label>
     <input type="number" inputmode="decimal" step="0.5" min="0" data-bind="f.ta">
   </div>
   <div class="field">
-    <label>Tempo in frigo</label>
+    <label><svg class="ico"><use href="#i-frigo"/></svg>Tempo in frigo</label>
     <div class="seg small" data-bind="f.modo">
       <button data-v="ore">Ore</button><button data-v="orari">Dagli orari</button>
     </div>
@@ -151,6 +162,54 @@
   <button class="primary" data-prepara="f">Prepara questo lievito</button>
 </section>
 
+<!-- ================= PIANO ================= -->
+<section id="tab-piano" class="panel" hidden>
+  <div class="field">
+    <label>Tipo di lievito</label>
+    <div class="seg" data-bind="sh.tipo">
+      <button data-v="pm">PM solida</button><button data-v="lico">li.co.li.</button>
+    </div>
+  </div>
+  <div class="row2">
+    <div class="field"><label>Farina totale (g)</label><input type="number" inputmode="decimal" min="0" data-bind="sh.F"></div>
+    <div class="field"><label>Idratazione (%)</label><input type="number" inputmode="decimal" min="0" data-bind="sh.H"></div>
+  </div>
+  <div class="field"><label>Sale (%)</label><input type="number" inputmode="decimal" step="0.1" min="0" data-bind="sh.s"></div>
+  <div class="field">
+    <label><svg class="ico"><use href="#i-forno"/></svg>Voglio infornare</label>
+    <input type="datetime-local" data-bind="pn.inforno">
+  </div>
+  <div class="field">
+    <label>Lievitazione dell'impasto</label>
+    <div class="seg" data-bind="pn.frigo">
+      <button data-v="amb">A temperatura ambiente</button><button data-v="frigo"><svg class="ico"><use href="#i-frigo"/></svg>Con il frigo</button>
+    </div>
+    <div data-show="pn.frigo=amb">
+      <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura: <b data-out="pn.T">24</b> °C</label>
+      <input type="range" min="20" max="27" step="1" data-bind="pn.T">
+      <label>Ore di lievitazione</label>
+      <input type="number" inputmode="decimal" step="0.5" min="0" data-bind="pn.ore">
+    </div>
+    <div data-show="pn.frigo=frigo">
+      <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura ambiente: <b data-out="pn.Ta">24</b> °C</label>
+      <input type="range" min="20" max="27" step="1" data-bind="pn.Ta">
+      <div class="row2">
+        <div><label>Ore fuori dal frigo</label><input type="number" inputmode="decimal" step="0.5" min="0" data-bind="pn.ta"></div>
+        <div><label>Ore in frigo</label><input type="number" inputmode="decimal" step="0.5" min="0" data-bind="pn.tf"></div>
+      </div>
+    </div>
+  </div>
+  <div class="field">
+    <label><svg class="ico"><use href="#i-jar"/></svg>Rinfresco del lievito: temperatura <b data-out="pn.Tr">24</b> °C</label>
+    <input type="range" min="20" max="27" step="1" data-bind="pn.Tr">
+    <label>Ore di rinfresco</label>
+    <input type="number" inputmode="decimal" step="0.5" min="0" data-bind="pn.oreR">
+  </div>
+
+  <div class="warns" id="pn-warn"></div>
+  <ol class="steps" id="pn-steps"></ol>
+</section>
+
 <!-- ================= IMPOSTAZIONI ================= -->
 <details class="adv">
   <summary>Impostazioni avanzate</summary>
@@ -168,7 +227,7 @@
         <label>Lievito (g)<input type="number" inputmode="decimal" data-cal="tr.lievito"></label>
         <label>Farina (g)<input type="number" inputmode="decimal" data-cal="tr.farina"></label>
         <label>Acqua (g)<input type="number" inputmode="decimal" data-cal="tr.acqua"></label>
-        <label>Temperatura (°C)<input type="number" inputmode="decimal" data-cal="tr.T"></label>
+        <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura (°C)<input type="number" inputmode="decimal" data-cal="tr.T"></label>
         <label>Ore fino al picco<input type="number" inputmode="decimal" step="0.5" data-cal="tr.ore"></label>
       </div>
       <p class="calres" id="tr-res"></p>
@@ -181,7 +240,7 @@
       <div class="row2">
         <label>Peso impasto totale (g)<input type="number" inputmode="decimal" data-cal="ti.impasto"></label>
         <label>Lievito madre (g)<input type="number" inputmode="decimal" data-cal="ti.lievito"></label>
-        <label>Temperatura (°C)<input type="number" inputmode="decimal" data-cal="ti.T"></label>
+        <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura (°C)<input type="number" inputmode="decimal" data-cal="ti.T"></label>
         <label>Ore prima lievitazione<input type="number" inputmode="decimal" step="0.5" data-cal="ti.ore"></label>
       </div>
       <p class="calres" id="ti-res"></p>
@@ -194,7 +253,7 @@
       <div class="row2">
         <label>Peso impasto totale (g)<input type="number" inputmode="decimal" data-cal="tf.impasto"></label>
         <label>Lievito madre (g)<input type="number" inputmode="decimal" data-cal="tf.lievito"></label>
-        <label>Temperatura ambiente (°C)<input type="number" inputmode="decimal" data-cal="tf.Ta"></label>
+        <label><svg class="ico"><use href="#i-termo"/></svg>Temperatura ambiente (°C)<input type="number" inputmode="decimal" data-cal="tf.Ta"></label>
         <label>Ore fuori dal frigo<input type="number" inputmode="decimal" step="0.5" data-cal="tf.ta"></label>
         <label>Ore in frigo<input type="number" inputmode="decimal" step="0.5" data-cal="tf.tf"></label>
       </div>

@@ -1,5 +1,5 @@
 import {
-  DEFAULTS, rinfrescoVoglio, rinfrescoHo, impasto, impastoFrigo,
+  DEFAULTS, rinfrescoVoglio, rinfrescoHo, impasto, impastoFrigo, piano,
   taraRinfresco, taraImpasto, taraFrigo, oreFinoA, oreTra,
 } from './model.js';
 
@@ -9,18 +9,19 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 const pad = (n) => String(n).padStart(2, '0');
 const toLocal = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-function defaultInforno() {
-  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(12, 0, 0, 0); return toLocal(d);
+function defaultInforno(h = 12) {
+  const d = new Date(); d.setDate(d.getDate() + 1); d.setHours(h, 0, 0, 0); return toLocal(d);
 }
 
 const initial = () => ({
-  tab: 'rinfresco',
+  tab: 'piano',
   p: { ...DEFAULTS },
   set: { splash: true, frigoTarato: false },
   sh: { tipo: 'pm', F: 1000, H: 70, s: 2 },
   r: { T: 24, tempoModo: 'ore', ore: 8, orario: '18:00', modo: 'voglio', tot: 250, b: 80 },
   i: { T: 24, tempoModo: 'ore', ore: 5, orario: '18:00' },
   f: { Ta: 24, ta: 2, modo: 'ore', tf: 16, inizio: '', inforno: '' },
+  pn: { inforno: '', frigo: 'amb', T: 24, ore: 5, Ta: 24, ta: 2, tf: 16, Tr: 24, oreR: 8 },
   cal: { tr: {}, ti: {}, tf: {} },
 });
 
@@ -28,11 +29,12 @@ function load() {
   const d = initial();
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-    for (const k of ['r', 'i', 'f', 'sh', 'p', 'set', 'cal']) Object.assign(d[k], s[k] || {});
-    if (['rinfresco', 'impasto', 'frigo'].includes(s.tab)) d.tab = s.tab;
+    for (const k of ['r', 'i', 'f', 'pn', 'sh', 'p', 'set', 'cal']) Object.assign(d[k], s[k] || {});
+    if (['rinfresco', 'impasto', 'frigo', 'piano'].includes(s.tab)) d.tab = s.tab;
   } catch { /* ignora */ }
   d.f.inizio = toLocal(new Date()); // "adesso" a ogni apertura
   if (!d.f.inforno) d.f.inforno = defaultInforno();
+  if (!d.pn.inforno || new Date(d.pn.inforno) < new Date()) d.pn.inforno = defaultInforno(19);
   return d;
 }
 const state = load();
@@ -54,11 +56,12 @@ const fmt1 = (x) => x.toLocaleString('it-IT', { maximumFractionDigits: 1, minimu
 const fmt3 = (x) => x.toFixed(3).replace('.', ',');
 
 // ---------- binding ----------
-const STR_PATHS = new Set(['sh.tipo', 'r.tempoModo', 'r.modo', 'i.tempoModo', 'f.modo', 'r.orario', 'i.orario', 'f.inizio', 'f.inforno']);
+const STR_PATHS = new Set(['sh.tipo', 'r.tempoModo', 'r.modo', 'i.tempoModo', 'f.modo', 'r.orario', 'i.orario', 'f.inizio', 'f.inforno', 'pn.inforno', 'pn.frigo']);
 const DESC = {
   rinfresco: "Calcola le dosi di lievito, farina e acqua da utilizzare per avere il lievito pronto all'ora giusta.",
   impasto: "Calcola la quantità di lievito madre da utilizzare nell'impasto, perché la prima lievitazione finisca all'ora desiderata.",
   frigo: "È come per la modalità Impasto, ma con una parte della lievitazione in frigorifero, per lievitazioni lunghe.",
+  piano: "Il piano completo, dal rinfresco all'infornata: cosa fare e a che ora, partendo da quando vuoi infornare.",
 };
 function syncInputs() {
   $('#tab-desc').textContent = DESC[state.tab];
@@ -74,7 +77,7 @@ function syncInputs() {
     el.hidden = get(p) !== v;
   }
   $$('.tabs button').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === state.tab));
-  for (const t of ['rinfresco', 'impasto', 'frigo']) $('#tab-' + t).hidden = state.tab !== t;
+  for (const t of ['rinfresco', 'impasto', 'frigo', 'piano']) $('#tab-' + t).hidden = state.tab !== t;
 }
 
 document.addEventListener('input', (e) => {
@@ -259,10 +262,39 @@ function calcCal() {
     (v) => { state.p.kFrigo = v; state.set.frigoTarato = true; });
 }
 
+function calcPiano() {
+  const c = comuni(); const q = state.pn;
+  const frigo = q.frigo === 'frigo';
+  const n = (k) => num(q[k]);
+  const ok = c && !isNaN(new Date(q.inforno)) && [n('oreR'), n('Tr'), frigo ? n('ta') : n('ore'), frigo ? n('tf') : n('T')].every(Number.isFinite);
+  if (!ok) { $('#pn-steps').innerHTML = ''; setWarns('#pn-warn', []); return; }
+  const r = piano({
+    ...c, inforno: new Date(q.inforno), frigo, T: n('T'), ore: n('ore'), Ta: n('Ta'), ta: n('ta'), tf: n('tf'), Tr: n('Tr'), oreR: n('oreR'),
+  }, state.p);
+  const rif = new Date();
+  const quando = (d) => `${giorno(d, rif)} alle ${ora(d)}`;
+  const q1 = r.rinfresco, q2 = r.impasto;
+  const tipoNome = state.sh.tipo === 'lico' ? 'li.co.li.' : 'PM solida';
+  const passi = [
+    ['jar', 'Rinfresco', quando(q1.inizio),
+      `Mescola <b>${fmtG(q1.lievito)} g</b> di lievito (${tipoNome}) + <b>${fmtG(q1.farina)} g</b> di farina + <b>${fmtG(q1.acqua)} g</b> di acqua. `
+      + `Lascia a ${q.Tr} °C per ${fmt1(n('oreR'))} ore. Ottieni ${fmtG(q1.totale)} g: ${fmtG(q2.lievito)} g per l'impasto e ${fmtG(r.riserva)} g da conservare. Pronto ${quando(q1.pronto)}.`],
+    ['pane', 'Impasto', quando(q2.inizio),
+      `Impasta <b>${fmtG(q2.lievito)} g</b> del lievito + <b>${fmtG(q2.farinaAgg)} g</b> di farina + <b>${fmtG(q2.acquaAgg)} g</b> di acqua + <b>${fmtG(q2.sale)} g</b> di sale. `
+      + (frigo
+        ? `Lascia ${fmt1(n('ta'))} ore fuori a ${q.Ta} °C, poi in frigo alle ${ora(q2.inFrigo)} per ${fmt1(n('tf'))} ore.`
+        : `Lascia lievitare ${fmt1(n('ore'))} ore a ${q.T} °C.`)],
+    ['forno', 'Infornata', quando(r.fine), 'Impasto pronto da infornare.'],
+  ];
+  $('#pn-steps').innerHTML = passi.map(([i, t, q, d]) =>
+    `<li><span class="st-ico"><svg class="ico"><use href="#i-${i}"/></svg></span><div class="st-head"><strong>${t}</strong><span>${q}</span></div><p>${d}</p></li>`).join('');
+  setWarns('#pn-warn', r.avvisi);
+}
+
 function update(force) {
   syncInputs();
   if (force) { syncParams(); syncCal(); }
-  calcRinfresco(); calcImpasto(); calcFrigo(); calcCal();
+  calcRinfresco(); calcImpasto(); calcFrigo(); calcPiano(); calcCal();
   $('#f-nota').hidden = state.set.frigoTarato;
   save();
 }

@@ -167,3 +167,37 @@ export function oreTra(da, a) {
   const x = new Date(da), y = new Date(a);
   return (y - x) / 3600000;
 }
+
+// ---------- Piano completo: rinfresco -> impasto -> infornata ----------
+// Si parte dall'orario di infornata e si risale. `frigo` true: ore fuori (ta) + ore in frigo (tf).
+export function piano(
+  { F, H, s, tipo, inforno, frigo, T, ore, Ta, ta, tf, Tr, oreR },
+  p = DEFAULTS,
+) {
+  const HMS = 3600000;
+  const imp = frigo ? impastoFrigo({ F, H, s, tipo, Ta, ta, tf }, p) : impasto({ F, H, s, tipo, T, ore }, p);
+  const durata = frigo ? ta + tf : ore;
+  const totRinfresco = imp.lievito + p.riserva;
+  const rin = rinfrescoVoglio({ tot: totRinfresco, tipo, T: Tr, ore: oreR }, p);
+
+  const fine = new Date(inforno);
+  const inizioImpasto = new Date(fine.getTime() - durata * HMS);
+  const inizioRinfresco = new Date(inizioImpasto.getTime() - oreR * HMS);
+  const inFrigo = frigo ? new Date(inizioImpasto.getTime() + ta * HMS) : null;
+
+  const avvisi = [
+    ...rin.avvisi.map((a) => `Rinfresco: ${a}`),
+    ...imp.avvisi.map((a) => `Impasto: ${a}`),
+  ];
+  const notte = (d) => d.getHours() >= 23 || d.getHours() < 6;
+  if (notte(inizioRinfresco)) avvisi.push('Il rinfresco cade di notte: prova a cambiare le ore del rinfresco.');
+  if (notte(inizioImpasto)) avvisi.push("L'impasto cade di notte: prova a cambiare l'orario di infornata o le ore del rinfresco.");
+
+  return {
+    rinfresco: { inizio: inizioRinfresco, pronto: inizioImpasto, ...rin },
+    impasto: { inizio: inizioImpasto, inFrigo, ...imp },
+    fine,
+    riserva: p.riserva,
+    avvisi,
+  };
+}
