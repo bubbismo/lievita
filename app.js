@@ -1,5 +1,5 @@
 import {
-  DEFAULTS, rinfrescoVoglio, rinfrescoHo, impasto, impastoFrigo, piano,
+  DEFAULTS, rinfrescoVoglio, rinfrescoHo, impasto, impastoFrigo, piano, costruisciIcs, giorniDa,
   taraRinfresco, taraImpasto, taraFrigo, oreFinoA, oreTra,
 } from './model.js';
 
@@ -21,6 +21,8 @@ const initial = () => ({
   r: { T: 24, tempoModo: 'ore', ore: 8, orario: '18:00', modo: 'voglio', tot: 250, b: 80 },
   i: { T: 24, tempoModo: 'ore', ore: 5, orario: '18:00' },
   f: { Ta: 24, ta: 2, modo: 'ore', tf: 16, inizio: '', inforno: '' },
+  rin: { ultimo: '', ogni: 7 },
+  storico: [],
   pn: { inforno: '', frigo: 'amb', T: 24, ore: 5, Ta: 24, ta: 2, tf: 16, Tr: 24, oreR: 8 },
   cal: { tr: {}, ti: {}, tf: {} },
 });
@@ -29,7 +31,8 @@ function load() {
   const d = initial();
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || '{}');
-    for (const k of ['r', 'i', 'f', 'pn', 'sh', 'p', 'set', 'cal']) Object.assign(d[k], s[k] || {});
+    for (const k of ['r', 'i', 'f', 'pn', 'rin', 'sh', 'p', 'set', 'cal']) Object.assign(d[k], s[k] || {});
+    if (Array.isArray(s.storico)) d.storico = s.storico;
     if (['rinfresco', 'impasto', 'frigo', 'piano'].includes(s.tab)) d.tab = s.tab;
   } catch { /* ignora */ }
   d.f.inizio = toLocal(new Date()); // "adesso" a ogni apertura
@@ -56,7 +59,7 @@ const fmt1 = (x) => x.toLocaleString('it-IT', { maximumFractionDigits: 1, minimu
 const fmt3 = (x) => x.toFixed(3).replace('.', ',');
 
 // ---------- binding ----------
-const STR_PATHS = new Set(['sh.tipo', 'r.tempoModo', 'r.modo', 'i.tempoModo', 'f.modo', 'r.orario', 'i.orario', 'f.inizio', 'f.inforno', 'pn.inforno', 'pn.frigo']);
+const STR_PATHS = new Set(['sh.tipo', 'r.tempoModo', 'r.modo', 'i.tempoModo', 'f.modo', 'r.orario', 'i.orario', 'f.inizio', 'f.inforno', 'pn.inforno', 'pn.frigo', 'rin.ultimo']);
 const DESC = {
   rinfresco: "Calcola le dosi di lievito, farina e acqua da utilizzare per avere il lievito pronto all'ora giusta.",
   impasto: "Calcola la quantità di lievito madre da utilizzare nell'impasto, perché la prima lievitazione finisca all'ora desiderata.",
@@ -90,6 +93,10 @@ document.addEventListener('input', (e) => {
   } else if (el.dataset.param) {
     const v = num(el.value);
     if (Number.isFinite(v)) state.p[el.dataset.param] = v;
+  } else if (el.dataset.nota) {
+    const pz = state.storico.find((x) => x.id === el.dataset.nota);
+    if (pz) { pz.nota = el.value; save(); }
+    return;
   } else if (el.id === 'set-splash') {
     state.set.splash = el.checked;
   } else return;
@@ -97,7 +104,7 @@ document.addEventListener('input', (e) => {
 });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.seg button');
-  if (b) { set(b.parentElement.dataset.bind, b.dataset.v); update(); }
+  if (b && b.parentElement.dataset.bind) { set(b.parentElement.dataset.bind, b.dataset.v); update(); }
   const t = e.target.closest('.tabs button');
   if (t) { state.tab = t.dataset.tab; update(); window.scrollTo(0, 0); }
 });
@@ -262,12 +269,13 @@ function calcCal() {
     (v) => { state.p.kFrigo = v; state.set.frigoTarato = true; });
 }
 
+let lastPiano = null;
 function calcPiano() {
   const c = comuni(); const q = state.pn;
   const frigo = q.frigo === 'frigo';
   const n = (k) => num(q[k]);
   const ok = c && !isNaN(new Date(q.inforno)) && [n('oreR'), n('Tr'), frigo ? n('ta') : n('ore'), frigo ? n('tf') : n('T')].every(Number.isFinite);
-  if (!ok) { $('#pn-steps').innerHTML = ''; setWarns('#pn-warn', []); return; }
+  if (!ok) { $('#pn-steps').innerHTML = ''; setWarns('#pn-warn', []); lastPiano = null; $('#pn-salva').hidden = true; return; }
   const r = piano({
     ...c, inforno: new Date(q.inforno), frigo, T: n('T'), ore: n('ore'), Ta: n('Ta'), ta: n('ta'), tf: n('tf'), Tr: n('Tr'), oreR: n('oreR'),
   }, state.p);
@@ -277,29 +285,108 @@ function calcPiano() {
   const tipoNome = state.sh.tipo === 'lico' ? 'li.co.li.' : 'PM solida';
   const passi = [
     ['jar', 'Rinfresco', quando(q1.inizio),
-      `Mescola <b>${fmtG(q1.lievito)} g</b> di lievito (${tipoNome}) + <b>${fmtG(q1.farina)} g</b> di farina + <b>${fmtG(q1.acqua)} g</b> di acqua. `
+      `Mescola **${fmtG(q1.lievito)} g** di lievito (${tipoNome}) + **${fmtG(q1.farina)} g** di farina + **${fmtG(q1.acqua)} g** di acqua. `
       + `Lascia a ${q.Tr} °C per ${fmt1(n('oreR'))} ore. Ottieni ${fmtG(q1.totale)} g: ${fmtG(q2.lievito)} g per l'impasto e ${fmtG(r.riserva)} g da conservare. Pronto ${quando(q1.pronto)}.`],
     ['pane', 'Impasto', quando(q2.inizio),
-      `Impasta <b>${fmtG(q2.lievito)} g</b> del lievito + <b>${fmtG(q2.farinaAgg)} g</b> di farina + <b>${fmtG(q2.acquaAgg)} g</b> di acqua + <b>${fmtG(q2.sale)} g</b> di sale. `
+      `Impasta **${fmtG(q2.lievito)} g** del lievito + **${fmtG(q2.farinaAgg)} g** di farina + **${fmtG(q2.acquaAgg)} g** di acqua + **${fmtG(q2.sale)} g** di sale. `
       + (frigo
         ? `Lascia ${fmt1(n('ta'))} ore fuori a ${q.Ta} °C, poi in frigo alle ${ora(q2.inFrigo)} per ${fmt1(n('tf'))} ore.`
         : `Lascia lievitare ${fmt1(n('ore'))} ore a ${q.T} °C.`)],
     ['forno', 'Infornata', quando(r.fine), 'Impasto pronto da infornare.'],
   ];
+  const bold = (t) => t.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   $('#pn-steps').innerHTML = passi.map(([i, t, q, d]) =>
-    `<li><span class="st-ico"><svg class="ico"><use href="#i-${i}"/></svg></span><div class="st-head"><strong>${t}</strong><span>${q}</span></div><p>${d}</p></li>`).join('');
+    `<li><span class="st-ico"><svg class="ico"><use href="#i-${i}"/></svg></span><div class="st-head"><strong>${t}</strong><span>${q}</span></div><p>${bold(d)}</p></li>`).join('');
+  const plain = (t) => t.replace(/\*\*/g, '');
+  const eventi = [
+    { titolo: 'LIEVITA! – Rinfresco del lievito', descrizione: plain(passi[0][3]), inizio: q1.inizio, durataMin: 15 },
+    { titolo: "LIEVITA! – Impasta", descrizione: plain(passi[1][3]), inizio: q2.inizio, durataMin: 30 },
+  ];
+  if (frigo) eventi.push({ titolo: "LIEVITA! – Metti l'impasto in frigo", descrizione: '', inizio: q2.inFrigo, durataMin: 10 });
+  eventi.push({ titolo: 'LIEVITA! – Inforna', descrizione: 'Impasto pronto da infornare.', inizio: r.fine, durataMin: 30 });
+  lastPiano = {
+    tipo: state.sh.tipo, F: num(state.sh.F), H: num(state.sh.H), frigo,
+    inforno: r.fine.toISOString(), titolo: `Infornata ${giorno(r.fine, rif)} alle ${ora(r.fine)}`,
+    passi: passi.map(([, t, qq, d]) => ({ titolo: t, quando: qq, testo: plain(d) })),
+    eventi: eventi.map((e) => ({ ...e, inizio: e.inizio.toISOString() })),
+  };
+  $('#pn-salva').hidden = false;
   setWarns('#pn-warn', r.avvisi);
 }
 
 function update(force) {
   syncInputs();
   if (force) { syncParams(); syncCal(); }
-  calcRinfresco(); calcImpasto(); calcFrigo(); calcPiano(); calcCal();
+  calcRinfresco(); calcImpasto(); calcFrigo(); calcPiano(); calcCal(); calcBanner();
   $('#f-nota').hidden = state.set.frigoTarato;
   save();
 }
 syncParams(); syncCal(); update();
-setInterval(() => { calcRinfresco(); calcImpasto(); }, 30000);
+setInterval(() => { calcRinfresco(); calcImpasto(); calcBanner(); }, 30000);
+
+// ---------- promemoria rinfresco ----------
+const oggiYmd = () => toLocal(new Date()).slice(0, 10);
+function calcBanner() {
+  const b = $('#banner');
+  const g = giorniDa(state.rin.ultimo);
+  const ogni = num(state.rin.ogni);
+  if (!Number.isFinite(g) || !(ogni > 0) || g < ogni) { b.hidden = true; return; }
+  b.hidden = false;
+  b.innerHTML = `<svg class="ico"><use href="#i-jar"/></svg><div><strong>È ora di rinfrescare il lievito</strong><br>Ultimo rinfresco ${g === 0 ? 'oggi' : g === 1 ? 'ieri' : g + ' giorni fa'}.</div><button class="soft" id="banner-fatto">Fatto oggi</button>`;
+}
+function rinfrescatoOggi() { state.rin.ultimo = oggiYmd(); update(true); }
+$('#rin-fatto').addEventListener('click', rinfrescatoOggi);
+document.addEventListener('click', (e) => { if (e.target.id === 'banner-fatto') rinfrescatoOggi(); });
+
+// ---------- calendario ----------
+function scaricaIcs(eventi) {
+  const futuri = eventi.map((e) => ({ ...e, inizio: new Date(e.inizio) })).filter((e) => e.inizio > new Date());
+  if (!futuri.length) { alert('Gli orari di questo piano sono già passati.'); return; }
+  const blob = new Blob([costruisciIcs(futuri)], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'lievita-piano.ics';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+// ---------- storico piani ----------
+const ESITI = [['poco', 'Poco lievitato'], ['giusto', 'Giusto'], ['troppo', 'Troppo lievitato']];
+function renderStorico() {
+  $('#st-n').textContent = state.storico.length;
+  const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  $('#st-list').innerHTML = state.storico.length ? state.storico.map((p) => `
+    <div class="piano-card" data-id="${p.id}">
+      <div class="st-head"><strong>${esc(p.titolo)}</strong><small>${esc(p.tipo === 'lico' ? 'li.co.li.' : 'PM solida')} · ${esc(p.F)} g${p.frigo ? ' · frigo' : ''}</small></div>
+      <div class="stars" role="group" aria-label="Voto">${[1, 2, 3, 4, 5].map((n) =>
+        `<button data-voto="${n}" aria-label="${n} stelle" class="${n <= p.voto ? 'on' : ''}">★</button>`).join('')}</div>
+      <div class="seg small esiti">${ESITI.map(([v, l]) =>
+        `<button data-esito="${v}" aria-pressed="${p.esito === v}">${l}</button>`).join('')}</div>
+      <input type="text" placeholder="Note (es. alveolatura, sapore…)" value="${esc(p.nota)}" data-nota="${p.id}" maxlength="200">
+      <details><summary>Rivedi il piano</summary>${p.passi.map((s) => `<p><b>${esc(s.titolo)}</b> – ${esc(s.quando)}<br>${esc(s.testo)}</p>`).join('')}</details>
+      <div class="card-btns"><button class="soft" data-ics="${p.id}">Calendario</button><button class="soft danger" data-del="${p.id}">Elimina</button></div>
+    </div>`).join('') : '<p class="hint">Ancora nessun piano salvato.</p>';
+}
+$('#pn-salva').addEventListener('click', () => {
+  if (!lastPiano) return;
+  state.storico.unshift({ id: 'p' + Date.now().toString(36), creato: new Date().toISOString(), voto: 0, esito: '', nota: '', ...lastPiano });
+  state.storico = state.storico.slice(0, 50);
+  renderStorico(); save();
+  $('#dlg-cal').showModal();
+});
+$('#dlg-si').addEventListener('click', () => { $('#dlg-cal').close(); if (state.storico[0]) scaricaIcs(state.storico[0].eventi); });
+$('#dlg-no').addEventListener('click', () => $('#dlg-cal').close());
+$('#st-list').addEventListener('click', (e) => {
+  const card = e.target.closest('.piano-card'); if (!card) return;
+  const p = state.storico.find((x) => x.id === card.dataset.id); if (!p) return;
+  const t = e.target.closest('button'); if (!t) return;
+  if (t.dataset.voto) p.voto = p.voto === +t.dataset.voto ? 0 : +t.dataset.voto;
+  else if (t.dataset.esito) p.esito = p.esito === t.dataset.esito ? '' : t.dataset.esito;
+  else if (t.dataset.ics) { scaricaIcs(p.eventi); return; }
+  else if (t.dataset.del) { if (!confirm('Eliminare questo piano?')) return; state.storico = state.storico.filter((x) => x !== p); }
+  else return;
+  renderStorico(); save();
+});
 
 // ---------- splash ----------
 const splash = $('#splash');
@@ -358,6 +445,8 @@ function esplodi() {
     }, 700);
   });
 }
+
+renderStorico();
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('sw.js').catch(() => {});

@@ -201,3 +201,46 @@ export function piano(
     avvisi,
   };
 }
+
+// ---------- Calendario (.ics) ----------
+const p2 = (n) => String(n).padStart(2, '0');
+const icsLocale = (d) => `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}T${p2(d.getHours())}${p2(d.getMinutes())}00`;
+const icsEsc = (t) => String(t).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\r?\n/g, '\\n');
+function icsFold(line) {
+  const out = [];
+  let rest = line;
+  while (rest.length > 74) { out.push(rest.slice(0, 74)); rest = ' ' + rest.slice(74); }
+  out.push(rest);
+  return out.join('\r\n');
+}
+
+// eventi: [{ titolo, descrizione, inizio: Date, durataMin }]. Orari "locali" (senza fuso), con avviso prima.
+export function costruisciIcs(eventi, ora = new Date(), minutiAvviso = 15) {
+  const stamp = ora.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+  const righe = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//LIEVITA//IT', 'CALSCALE:GREGORIAN'];
+  eventi.forEach((e, i) => {
+    const fine = new Date(e.inizio.getTime() + (e.durataMin || 15) * 60000);
+    righe.push(
+      'BEGIN:VEVENT',
+      `UID:${stamp}-${i}@lievita`,
+      `DTSTAMP:${stamp}`,
+      `DTSTART:${icsLocale(e.inizio)}`,
+      `DTEND:${icsLocale(fine)}`,
+      `SUMMARY:${icsEsc(e.titolo)}`,
+      `DESCRIPTION:${icsEsc(e.descrizione || '')}`,
+      'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${icsEsc(e.titolo)}`, `TRIGGER:-PT${minutiAvviso}M`, 'END:VALARM',
+      'END:VEVENT',
+    );
+  });
+  righe.push('END:VCALENDAR');
+  return righe.map(icsFold).join('\r\n') + '\r\n';
+}
+
+// Giorni interi trascorsi da una data "YYYY-MM-DD" a oggi (NaN se non valida)
+export function giorniDa(ymd, ora = new Date()) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(ymd || '');
+  if (!m) return NaN;
+  const a = new Date(+m[1], +m[2] - 1, +m[3]);
+  const b = new Date(ora.getFullYear(), ora.getMonth(), ora.getDate());
+  return Math.round((b - a) / 86400000);
+}

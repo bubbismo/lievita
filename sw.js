@@ -1,4 +1,4 @@
-const CACHE = 'lievito-v8';
+const CACHE = 'lievito-v9';
 const FILES = ['./', 'index.html', 'style.css', 'app.js', 'model.js', 'icon.svg', 'icon-192.png', 'icon-512.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

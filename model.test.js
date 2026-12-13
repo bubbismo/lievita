@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   mu, rinfrescoVoglio, rinfrescoHo, impasto, impastoFrigo, crescitaFrigo, integraleFrigo,
-  integraleNumerico, piano, taraRinfresco, taraImpasto, taraFrigo, oreFinoA, oreTra, DEFAULTS,
+  integraleNumerico, piano, costruisciIcs, giorniDa, taraRinfresco, taraImpasto, taraFrigo, oreFinoA, oreTra, DEFAULTS,
 } from './model.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg}: ${a} vs ${b}`);
@@ -92,4 +92,26 @@ test('piano completo', () => {
   assert.equal(f.impasto.inFrigo.getHours() - f.impasto.inizio.getHours(), 2);
   near((f.fine - f.impasto.inizio) / 3600000, 18, 1e-9, 'durata');
   assert.ok(piano({ ...base, frigo: false, T: 24, ore: 5, oreR: 15 }).avvisi.some((x) => x.includes('notte')));
+});
+
+test('ics', () => {
+  const ics = costruisciIcs([
+    { titolo: 'Rinfresco, ore 7', descrizione: 'a; b\nc', inizio: new Date(2026, 0, 2, 7, 0), durataMin: 15 },
+    { titolo: 'Impasto', inizio: new Date(2026, 0, 2, 15, 0) },
+    { titolo: 'Infornata', inizio: new Date(2026, 0, 2, 20, 0), durataMin: 30 },
+  ], new Date(2026, 0, 1, 10, 0));
+  assert.equal(ics.match(/BEGIN:VEVENT/g).length, 3);
+  assert.ok(ics.includes('DTSTART:20260102T070000'));
+  assert.ok(ics.includes('DTEND:20260102T203000'));
+  assert.ok(ics.includes('TRIGGER:-PT15M'));
+  assert.ok(ics.includes('SUMMARY:Rinfresco\\, ore 7'));
+  assert.ok(ics.includes('DESCRIPTION:a\\; b\\nc'));
+  assert.ok(ics.endsWith('END:VCALENDAR\r\n'));
+});
+
+test('giorniDa', () => {
+  const now = new Date(2026, 0, 10, 15, 0);
+  assert.equal(giorniDa('2026-01-03', now), 7);
+  assert.equal(giorniDa('2026-01-10', now), 0);
+  assert.ok(Number.isNaN(giorniDa('', now)));
 });
