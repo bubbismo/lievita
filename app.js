@@ -448,6 +448,17 @@ function esplodi() {
 
 renderStorico();
 
+// ---------- aggiornamenti ----------
 if ('serviceWorker' in navigator) {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  const aveva = !!navigator.serviceWorker.controller; // già controllata = non è la prima visita
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (aveva) $('#aggiorna').hidden = false;
+  });
+  navigator.serviceWorker.register('sw.js').then((reg) => {
+    const cerca = () => reg.update().catch(() => {});
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) cerca(); });
+    setInterval(cerca, 60 * 60 * 1000);
+  }).catch(() => {});
 }
+$('#aggiorna-ok').addEventListener('click', () => location.reload());
+$('#aggiorna-no').addEventListener('click', () => { $('#aggiorna').hidden = true; });
